@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8fc">
+  <title>Terms &amp; Conditions Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="navbar app-navbar">
+    <div class="container app-nav-inner">
+      <a class="navbar-brand app-brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">§</span>
+        <span>Clause<span class="brand-accent">Wise</span><small>TERMS &amp; CONDITIONS ANALYZER</small></span>
+      </a>
+      <div class="nav-right">
+        <span class="nav-status"><i></i> AI-assisted document review</span>
+        <a class="nav-link-custom" href="#how-it-works">How it works</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container app-main">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> UNDERSTAND THE FINE PRINT</div>
+        <h1>Know what you're<br><span>agreeing to.</span></h1>
+        <p class="hero-description">Turn lengthy legal documents into clear, useful insights. Find important clauses, understand potential risks and make more informed decisions.</p>
+        <div class="hero-points">
+          <span><b>✓</b> Plain-language insights</span>
+          <span><b>✓</b> Clause risk detection</span>
+          <span><b>✓</b> Optional AI review</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="art-card art-card-back"><div class="art-line short"></div><div class="art-line"></div><div class="art-line"></div><div class="art-line medium"></div></div>
+        <div class="art-card art-card-front">
+          <div class="art-doc-icon">§</div><div class="art-label">DOCUMENT REVIEW</div>
+          <div class="art-line medium"></div><div class="art-line"></div><div class="art-line"></div>
+          <div class="art-insight"><span class="art-check">✓</span><span><b>Key clauses identified</b><small>Ready for review</small></span></div>
+        </div>
+        <div class="art-sparkle">✦</div>
+      </div>
+    </section>
+
+    <div class="workspace-heading">
+      <div><span class="section-kicker">YOUR WORKSPACE</span><h2>Analyze a document</h2></div>
+      <span class="secure-note"><span>▣</span> Your document is processed for this request</span>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger app-alert"><strong>Analysis couldn't be completed.</strong> {{ error }}</div>
+    {% endif %}
+
+    <div class="row g-4 workspace-row">
+      <div class="col-lg-5">
+        <section class="surface-card input-card">
+          <div class="card-heading">
+            <div class="heading-icon">↑</div>
+            <div><h3>Add your document</h3><p>Upload a file or paste the text below.</p></div>
+          </div>
+          <form id="analyze-form" method="POST" action="{{ url_for('analyze') }}" enctype="multipart/form-data">
+            <label class="field-label" for="terms_file">Upload document</label>
+            <label class="drop-zone" id="drop-zone" for="terms_file">
+              <input type="file" id="terms_file" name="terms_file" accept=".txt,.pdf,.docx">
+              <span class="upload-icon">↥</span>
+              <span class="drop-title">Drop your file here, or <em>browse</em></span>
+              <span class="drop-hint">PDF, DOCX or TXT · Maximum 10 MB</span>
+              <span class="file-selected" id="file-selected" aria-live="polite"></span>
+            </label>
+            <div class="or-divider"><span>OR PASTE TEXT</span></div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <label class="field-label mb-0" for="terms_text">Terms &amp; Conditions text</label>
+              <button class="text-button" type="button" id="clear-text">Clear</button>
+            </div>
+            <textarea class="form-control app-textarea" id="terms_text" name="terms_text" rows="8" placeholder="Paste the full Terms and Conditions, Privacy Policy, EULA or service agreement here...">{{ terms_text or '' }}</textarea>
+            <div class="textarea-meta"><span>Minimum 200 characters required</span><span id="char-count">0 characters</span></div>
+
+            <div class="ai-toggle-row">
+              <div><strong>Enhanced AI analysis</strong><small>Generate a summary, rights, obligations and questions.</small></div>
+              <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="use_ai" name="use_ai"><label class="visually-hidden" for="use_ai">Enable AI analysis</label></div>
+            </div>
+            <div class="ai-settings" id="ai-settings">
+              <div class="settings-title"><span>✧</span> Groq AI configuration</div>
+              <div class="mb-3">
+                <label for="groq_api_key" class="field-label">API key</label>
+                <input type="password" class="form-control" id="groq_api_key" name="groq_api_key" autocomplete="off" placeholder="Enter your Groq API key">
+                <div class="form-hint">{% if has_server_key %}A server-side key is configured. An entered key overrides it for this request.{% else %}No server-side key configured. Add a key to enable AI analysis.{% endif %}</div>
+              </div>
+              <div>
+                <label for="model" class="field-label">Groq model</label>
+                <input type="text" class="form-control" id="model" name="model" value="{{ default_model }}">
+              </div>
+              <p class="security-hint">For production use, store API keys in server environment variables and enable HTTPS.</p>
+            </div>
+            <button type="submit" class="btn analyze-button" id="analyze-button"><span class="button-icon">✦</span><span class="button-label">Analyze document</span><span class="button-arrow">→</span></button>
+            <p class="form-disclaimer">This tool provides informational insights, not legal advice.</p>
+          </form>
+        </section>
+        <section class="mini-note" id="how-it-works"><span class="mini-note-icon">ⓘ</span><div><strong>How it works</strong><p>We scan for predefined clause patterns and calculate a risk indicator. Optional AI analysis adds a plain-English interpretation.</p></div></section>
+      </div>
+
+      <div class="col-lg-7">
+        {% if result %}
+        <section class="surface-card report-card">
+          <div class="report-topline"><div><span class="section-kicker">DOCUMENT INSIGHTS</span><h2>Analysis report</h2><p class="report-meta">Generated {{ result.generated_at }} <span>·</span> {{ result.character_count }} characters</p></div><span class="report-chip">✓ Analysis complete</span></div>
+          <div class="risk-overview">
+            <div class="risk-copy"><span class="risk-caption">OVERALL RISK INDICATOR</span><div class="risk-number">{{ result.risk_score }}<small>/100</small></div><span class="risk-badge risk-{{ result.risk_level | lower }}">{{ result.risk_level }} risk</span></div>
+            <div class="risk-meter-wrap"><div class="meter-labels"><span>Lower indicator</span><span>Higher indicator</span></div><div class="progress app-progress"><div class="progress-bar risk-bar-{{ result.risk_level | lower }}" role="progressbar" style="width: {{ result.risk_score }}%" aria-valuenow="{{ result.risk_score }}" aria-valuemin="0" aria-valuemax="100"></div></div><p>This score reflects detected patterns in the document, not a legal determination.</p></div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box"><span class="stat-icon">Aa</span><div><strong>{{ result.readability.word_count }}</strong><small>Words</small></div></div>
+            <div class="stat-box"><span class="stat-icon">¶</span><div><strong>{{ result.readability.sentence_count }}</strong><small>Sentences</small></div></div>
+            <div class="stat-box"><span class="stat-icon">◷</span><div><strong>{{ result.readability.flesch_reading_ease }}</strong><small>Readability score</small></div></div>
+          </div>
+        </section>
+
+        {% if result.ai_error %}<div class="alert alert-warning app-alert"><strong>AI analysis unavailable:</strong> {{ result.ai_error }}</div>{% endif %}
+        {% if result.ai_result %}
+        <section class="surface-card report-section">
+          <div class="section-heading"><div><span class="section-kicker">AI-POWERED REVIEW</span><h3>Plain-English interpretation</h3></div><span class="model-chip">{{ result.model_used }}</span></div>
+          <p class="summary-text">{{ result.ai_result.plain_english_summary }}</p>
+          <div class="insight-grid">
+            {% for title, key, symbol in [('Key obligations','key_obligations','✓'),('Your rights','user_rights','◇'),('Major risks','major_risks','!'),('Missing or unclear','missing_or_unclear','?')] %}
+            <div class="insight-panel"><h4><span>{{ symbol }}</span>{{ title }}</h4><ul>{% for item in result.ai_result[key] %}<li>{{ item }}</li>{% else %}<li>None identified.</li>{% endfor %}</ul></div>
+            {% endfor %}
+          </div>
+          <div class="questions-panel"><h4>Questions worth asking</h4><ul>{% for item in result.ai_result.recommended_questions %}<li>{{ item }}</li>{% else %}<li>No recommended questions generated.</li>{% endfor %}</ul></div>
+        </section>
+        {% endif %}
+
+        <section class="surface-card report-section">
+          <div class="section-heading"><div><span class="section-kicker">RULE-BASED SCAN</span><h3>Detected clauses</h3></div><span class="count-chip">{{ result.findings|length }} categories</span></div>
+          {% if result.findings %}
+            {% for finding in result.findings %}
+            <article class="finding finding-{{ finding.severity }}">
+              <div class="finding-head"><h4>{{ finding.category }}</h4><span class="severity-pill severity-{{ finding.severity }}">{{ finding.severity|upper }}</span></div>
+              <p>{{ finding.matches }} matching clause{{ 's' if finding.matches != 1 else '' }}</p>
+              <ul>{% for example in finding.examples %}<li>{{ example }}</li>{% endfor %}</ul>
+            </article>
+            {% endfor %}
+          {% else %}
+            <div class="no-findings"><span>✓</span><div><strong>No predefined high-signal patterns detected</strong><p>This does not mean the document is risk-free. Review the full agreement before accepting it.</p></div></div>
+          {% endif %}
+        </section>
+        <div class="legal-note"><strong>Important note</strong><p>Automated analysis can miss context, jurisdiction-specific rules and exceptions. Do not rely on this report as legal advice. Consult a qualified lawyer for decisions with legal or financial consequences.</p></div>
+        {% else %}
+        <section class="surface-card empty-report">
+          <div class="empty-illustration"><div class="empty-file"><span>§</span><i></i><i></i><i></i></div><div class="empty-spark">✦</div></div>
+          <span class="section-kicker">YOUR REPORT WILL APPEAR HERE</span>
+          <h2>Clarity starts with<br><span>the fine print.</span></h2>
+          <p>Upload or paste a document to see a structured breakdown of its clauses, risk indicators and readability.</p>
+          <div class="empty-feature-list">
+            <div><span>⌕</span><b>Clause detection</b><small>Spot renewal, liability, arbitration, data-sharing and payment language.</small></div>
+            <div><span>✧</span><b>AI interpretation</b><small>Get a plain-English summary, rights, obligations and questions.</small></div>
+            <div><span>◔</span><b>Risk indicator</b><small>Review a score based on detected clause categories and frequency.</small></div>
+          </div>
+        </section>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+  <footer class="app-footer"><div class="container"><span class="footer-brand">ClauseWise</span><span>Informational tool · Not legal advice</span><span>© {{ 2026 }} ClauseWise</span></div></footer>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
