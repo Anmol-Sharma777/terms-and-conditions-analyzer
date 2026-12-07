@@ -9,7 +9,8 @@ from datetime import datetime
 from flask import Flask, render_template, request, jsonify, session
 from dotenv import load_dotenv
 import requests
-
+import tempfile
+from pathlib import Path
 load_dotenv()
 
 app = Flask(__name__)
@@ -18,8 +19,8 @@ app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-only-secret-change-me")
 
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
 DEFAULT_MODEL = "openai/gpt-oss-120b"
-UPLOAD_DIR = Path("uploads")
-UPLOAD_DIR.mkdir(exist_ok=True)
+UPLOAD_DIR = Path(tempfile.gettempdir()) / "tc_analyzer_uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("terms-analyzer")
